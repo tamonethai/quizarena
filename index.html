@@ -573,7 +573,7 @@ else if (IS_PLAYER) {
     if (es) { es.close(); es = null; } clearInterval(hb); P = null;
     if (!room || !dbUrl) { if (bc) bc.postMessage({ ch: CH, type: 'hello' }); return; }
     db = RTDB(dbUrl);
-    es = db.stream(roomPath(room) + '/state', (ty, path, data) => { if (path === '/' && data) onMsg(data); }, net);
+    es = db.stream(roomPath(room) + '/state', (ty, path, data) => { if (path === '/' && data && typeof data.j === 'string') { try { onMsg(JSON.parse(data.j)); } catch (e) {} } }, net);
     const beat = () => { if (seat) db.put(roomPath(room) + '/presence/' + seat, Date.now()).catch(() => {}); };
     beat(); hb = setInterval(beat, 5000);
   }
@@ -887,7 +887,7 @@ else {
   function cloudPut(msg) {
     if (!cdb) return; putNext = msg; if (putBusy) return;
     const go = () => { const m = putNext; putNext = null; if (!m) { putBusy = false; return; } putBusy = true;
-      cdb.put(roomPath(NET.room) + '/state', m).then(r => { cUp = r.ok; if (!r.ok) netErr = 'บันทึกไม่ได้ (' + r.status + ') ตรวจ Rules ของ Firebase'; else netErr = ''; }).catch(() => { cUp = false; netErr = 'ต่ออินเทอร์เน็ตไม่ได้'; }).finally(() => { renderOnline(); go(); }); };
+      cdb.put(roomPath(NET.room) + '/state', { j: JSON.stringify(m), at: Date.now() }).then(r => { cUp = r.ok; if (!r.ok) netErr = 'บันทึกไม่ได้ (' + r.status + ') ตรวจ Rules ของ Firebase'; else netErr = ''; }).catch(() => { cUp = false; netErr = 'ต่ออินเทอร์เน็ตไม่ได้'; }).finally(() => { renderOnline(); go(); }); };
     go();
   }
   let netErr = '';
