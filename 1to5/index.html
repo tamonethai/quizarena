@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Quiz Arena · 1 to 5</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap">
+<style>
+:root{
+  --navy:#06103a; --navy2:#0c1d63; --panel:#10226e; --line:#2a3f99;
+  --blue:#1d4ed8; --blue2:#3b82f6; --sky:#93c5fd;
+  --red:#d7192f; --red2:#ff4458; --white:#f5f8ff; --mute:#9fb0e0;
+  --ok:#16a34a; --ok2:#22c55e; --warn:#f59e0b;
+  --font:'Kanit','Leelawadee UI','Tahoma',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);color:var(--white);background:var(--navy)}
+[hidden]{display:none!important}
+button{font-family:inherit}
+
+/* ================= DISPLAY (on-air, flat 2D) ================= */
+body.display{background:#000;overflow:hidden;cursor:none}
+#stageWrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
+#stage{width:1920px;height:1080px;flex:0 0 auto;position:relative;overflow:hidden;transform-origin:center center;background:var(--navy)}
+#stage .band{position:absolute;left:0;right:0;bottom:0;height:14px;background:var(--red)}
+#stage .band2{position:absolute;left:0;right:0;top:0;height:8px;background:var(--blue)}
+.scene{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .35s, visibility 0s .35s}
+.scene.on{opacity:1;visibility:visible;transition:opacity .35s}
+.hdr{position:absolute;left:96px;right:96px;top:44px;height:80px;display:flex;align-items:center;gap:22px}
+.brand{font-weight:800;font-size:40px;letter-spacing:2px}
+.brand b{color:var(--red2)}
+.tag{background:var(--red);color:#fff;font-weight:700;font-size:26px;padding:4px 20px;border-radius:8px;letter-spacing:3px}
+.hdr .sp{flex:1}
+.qno{background:var(--blue);font-weight:700;font-size:40px;padding:6px 30px;border-radius:12px}
+/* logo */
+#scLogo{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#scLogo .big{font-size:260px;font-weight:800;line-height:1;letter-spacing:-4px}
+#scLogo .big span{color:var(--red2)}
+#scLogo .sub{font-size:52px;font-weight:500;margin-top:20px;color:var(--sky)}
+#scLogo .sub2{margin-top:36px}
+/* intro */
+#introTitle{position:absolute;left:96px;top:150px;font-size:46px;font-weight:700}
+#introTitle small{font-size:30px;color:var(--mute);font-weight:400;margin-left:16px}
+#introGrid{position:absolute;left:96px;right:96px;top:230px;bottom:60px;display:grid;gap:14px;align-content:start}
+.tcard{background:var(--panel);border-left:8px solid var(--red);border-radius:10px;padding:10px 16px;animation:pop .4s both}
+.tcard .tn{font-weight:700;color:var(--sky);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .mm{color:var(--white);font-weight:400;line-height:1.3}
+@keyframes pop{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+/* question */
+#dQ{position:absolute;left:96px;right:96px;top:150px;height:200px;display:flex;align-items:center;font-size:62px;font-weight:600;line-height:1.2}
+#dHint{position:absolute;left:96px;top:356px;font-size:28px;color:var(--sky)}
+#dOpts{position:absolute;left:96px;right:96px;top:405px;display:flex;flex-direction:column;gap:16px}
+.opt{display:flex;align-items:center;height:94px;background:var(--panel);border-radius:14px;overflow:hidden;position:relative;transition:background .3s,opacity .3s;animation:pop .35s both}
+.opt .L{flex:0 0 110px;height:100%;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:800;background:var(--blue)}
+.opt .T{flex:1;padding:0 32px;font-size:48px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1}
+.opt .T small{display:block;font-size:28px;font-weight:400;color:var(--sky);margin-top:-4px}
+.opt .bar{position:absolute;left:110px;top:0;bottom:0;background:rgba(255,255,255,.08);width:0;transition:width .8s}
+.opt .cnt{flex:0 0 auto;padding:0 30px;font-size:34px;font-weight:600;color:var(--sky);z-index:1}
+.opt .mk{flex:0 0 120px;height:100%;display:flex;align-items:center;justify-content:center;font-size:60px;font-weight:800;z-index:1}
+.opt.yes{background:var(--ok)}
+.opt.yes .L{background:#0f7a35}
+.opt.yes .T small,.opt.yes .cnt{color:#dcfce7}
+.opt.no{background:#3a1420;opacity:.8}
+.opt.no .L{background:var(--red)}
+#dFoot{position:absolute;left:96px;right:96px;bottom:44px;height:70px;display:flex;align-items:center;gap:28px}
+#dTimeBox{flex:1;height:26px;background:rgba(255,255,255,.12);border-radius:13px;overflow:hidden}
+#dFill{height:100%;width:100%;background:var(--blue2);transform-origin:left center}
+#dFill.low{background:var(--red2)}
+#dNum{font-size:64px;font-weight:800;width:110px;text-align:center}
+#dNum.low{color:var(--red2)}
+#dAns{font-size:34px;font-weight:600;background:var(--panel);padding:8px 24px;border-radius:12px;white-space:nowrap}
+#dAns b{color:var(--ok2)}
+#dStatus{font-size:34px;font-weight:700;color:var(--warn)}
+/* summary */
+#sumTitle{position:absolute;left:96px;top:150px;font-size:46px;font-weight:700}
+#sumTitle small{font-size:28px;color:var(--mute);font-weight:400;margin-left:14px}
+#sumList{position:absolute;left:96px;right:96px;top:228px;bottom:50px;display:grid;gap:8px 26px;grid-auto-flow:column;align-content:start}
+.srow{display:flex;align-items:center;background:var(--panel);border-radius:10px;overflow:hidden;animation:pop .45s both}
+.srow .rk{flex:0 0 auto;background:var(--blue);font-weight:800;text-align:center;align-self:stretch;display:flex;align-items:center;justify-content:center}
+.srow .nm{flex:1;min-width:0;padding:0 14px}
+.srow .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.srow .nm small{display:block;color:var(--sky);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .pt{flex:0 0 auto;padding:0 18px;font-weight:800}
+.srow.top{background:var(--red)}
+.srow.top .rk{background:#8d0f1f}
+.srow.top .nm small{color:#ffe1e5}
+
+/* ================= CONTROL ================= */
+body.control{background:#050a26;font-size:15px}
+#ctl{display:flex;flex-direction:column;height:100vh}
+.topbar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#0a1650;border-bottom:3px solid var(--red)}
+.topbar .brand{font-size:20px}
+.tabs{display:flex;gap:4px;margin-left:16px}
+.tabs button{background:transparent;border:0;color:var(--mute);padding:8px 14px;border-radius:8px;font-size:15px;cursor:pointer}
+.tabs button.on{background:var(--blue);color:#fff}
+.pill{padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#1f2b66;white-space:nowrap}
+.pill.ok{background:#14532d;color:#bbf7d0}
+.pill.bad{background:#7f1d1d;color:#fecaca}
+.pill.air{background:var(--red);color:#fff}
+.sp{flex:1}
+.btn{background:#1b2c7a;color:#fff;border:1px solid #3346a8;border-radius:8px;padding:8px 14px;font-size:15px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#24399a}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--blue);border-color:var(--blue2)}
+.btn.red{background:var(--red);border-color:var(--red2)}
+.btn.ok{background:var(--ok);border-color:var(--ok2)}
+.btn.big{font-size:18px;padding:12px 18px;font-weight:600}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn kbd{font-family:inherit;font-size:11px;opacity:.7;margin-left:6px;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:0 4px}
+.view{flex:1;min-height:0;display:none}
+.view.on{display:flex}
+#vGame{gap:10px;padding:10px}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.box{background:#0b1752;border:1px solid #1e2f85;border-radius:10px;padding:10px;min-height:0;display:flex;flex-direction:column}
+.box h3{margin:0 0 8px;font-size:15px;color:var(--sky);font-weight:600;display:flex;align-items:center;gap:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=text],input[type=number],select,textarea{background:#060e3a;color:#fff;border:1px solid #2c3f9e;border-radius:6px;padding:6px 8px;font-family:inherit;font-size:14px}
+textarea{width:100%}
+/* plan */
+#plan{display:flex;gap:6px}
+#plan .sl{flex:1;background:#101f6b;border:2px solid transparent;border-radius:8px;padding:6px 8px;cursor:pointer;min-width:0}
+#plan .sl.cur{border-color:var(--red2)}
+#plan .sl.done{opacity:.6}
+#plan .sl b{font-size:13px;color:var(--sky)}
+#plan .sl div{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* preview */
+#pvQ{font-size:20px;font-weight:600;margin:4px 0 8px}
+.pvo{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;background:#101f6b;margin-bottom:5px}
+.pvo .L{font-weight:800;width:24px;text-align:center}
+.pvo.c{background:#14532d}
+.pvo .m{color:var(--mute);font-size:13px;margin-left:auto;text-align:right}
+.pvo .n{font-size:13px;color:var(--sky);width:70px;text-align:right}
+#phaseRow .btn{flex:1}
+#ctlTimer{font-size:44px;font-weight:800;min-width:90px;text-align:center}
+#ctlTimer.low{color:var(--red2)}
+/* pool */
+#pool{overflow:auto;flex:1}
+.pq{display:flex;gap:6px;align-items:flex-start;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:13px;border-bottom:1px solid #16246e}
+.pq:hover{background:#13237a}
+.pq.used{opacity:.45}
+.pq.inplan{background:#1c2a6e}
+.pq .id{color:var(--sky);width:44px;flex:0 0 auto}
+.pq .st{width:30px;flex:0 0 auto;color:var(--mute)}
+.pq .nc{flex:0 0 auto;background:#24399a;border-radius:4px;padding:0 5px}
+.pq .tx{flex:1}
+/* players */
+#pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px;overflow:auto;align-content:start}
+.pc{background:#152262;border-radius:6px;padding:3px 6px;font-size:12px;cursor:pointer;border:1px solid transparent;line-height:1.25;position:relative}
+.pc .i{font-weight:700}
+.pc .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.pc .a{font-weight:700;font-size:12px}
+.pc.on{border-color:#3b82f6}
+.pc.off{opacity:.55}
+.pc.sent{background:#14532d}
+.pc.late{background:#7c4a03}
+.pc.dup::after{content:'!';position:absolute;right:4px;top:2px;color:#fbbf24;font-weight:800}
+#mirrorBox{width:100%;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden;position:relative}
+#mirrorBox iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
+/* setup */
+#vSetup,#vScore{padding:14px;gap:14px;overflow:auto;align-items:flex-start}
+#vSetup .box,#vScore .box{flex:1}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t th,table.t td{border-bottom:1px solid #1e2f85;padding:4px 6px;text-align:left}
+table.t th{color:var(--sky);position:sticky;top:0;background:#0b1752}
+table.t td.n{text-align:right}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal .card{background:#0d1a5c;border:1px solid #3346a8;border-radius:12px;padding:18px;width:min(720px,94vw);max-height:90vh;overflow:auto}
+.modal h3{margin-top:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111c55;border:1px solid #3b82f6;padding:10px 18px;border-radius:10px;z-index:60}
+.help{color:var(--mute);font-size:13px}
+.lettersPick{display:flex;gap:8px;margin:10px 0}
+.lettersPick button{width:56px;height:56px;font-size:24px;font-weight:800;border-radius:10px;border:2px solid #3346a8;background:#101f6b;color:#fff;cursor:pointer}
+.lettersPick button.on{background:var(--blue);border-color:#fff}
+
+/* ================= PLAYER (tablet) ================= */
+body.player{background:var(--navy);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#pl{position:fixed;inset:0;display:flex;flex-direction:column}
+#plTop{display:flex;align-items:center;gap:10px;padding:1.2vh 3vw;background:#0a1650;border-bottom:4px solid var(--red)}
+#plBrand{font-weight:800;font-size:2.6vh;letter-spacing:1px}
+#plBrand b{color:var(--red2)}
+#plWho{margin-left:auto;font-size:2.2vh;text-align:right;line-height:1.2}
+#plWho small{display:block;color:var(--mute);font-size:1.6vh}
+#plBody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2vh 4vw;gap:2vh;min-height:0}
+#plNet{position:fixed;left:3vw;bottom:1vh;font-size:1.5vh;color:var(--mute)}
+.pl-h{font-size:4vh;font-weight:700;text-align:center;margin:0}
+.pl-s{font-size:2.3vh;color:var(--sky);text-align:center}
+.pl-in{font-size:5vh;text-align:center;width:min(520px,80vw);padding:1.2vh;border-radius:12px;border:3px solid var(--blue2);background:#040b30;color:#fff;font-family:inherit;text-transform:uppercase;letter-spacing:4px}
+.pl-btn{font-size:3vh;font-weight:700;padding:1.6vh 6vw;border-radius:14px;border:0;background:var(--blue);color:#fff;cursor:pointer}
+.pl-btn.red{background:var(--red)}
+.pl-btn.ok{background:var(--ok)}
+.pl-btn.ghost{background:transparent;border:2px solid var(--mute);color:var(--mute)}
+.pl-btn:disabled{opacity:.35}
+.pl-err{color:#ffb4bd;font-size:2.2vh;min-height:3vh;text-align:center}
+#plQ{width:100%;max-width:1100px;display:flex;flex-direction:column;gap:1.4vh;flex:1;min-height:0;justify-content:center}
+#plQ .qh{display:flex;align-items:center;gap:12px}
+#plQ .qn{background:var(--blue);font-weight:700;font-size:2.4vh;padding:.4vh 1.6vh;border-radius:8px}
+#plQ .tm{margin-left:auto;font-size:4.2vh;font-weight:800;min-width:8vh;text-align:right}
+#plQ .tm.low{color:var(--red2)}
+#plQ .qt{font-size:3.2vh;font-weight:600;line-height:1.25}
+#plQ .hint{font-size:2vh;color:var(--sky)}
+.po{display:flex;align-items:center;gap:2vh;min-height:7.2vh;border-radius:12px;border:3px solid #2a3f99;background:var(--panel);color:#fff;font-size:2.9vh;font-weight:500;text-align:left;padding:0 2vh 0 0;cursor:pointer;width:100%;font-family:inherit}
+.po .L{flex:0 0 7.2vh;align-self:stretch;display:flex;align-items:center;justify-content:center;background:#1b2c7a;font-weight:800;font-size:3.4vh;border-radius:9px 0 0 9px}
+.po .ck{margin-left:auto;font-size:3.4vh;font-weight:800;width:4vh;text-align:center}
+.po.on{background:var(--blue);border-color:#fff}
+.po.on .L{background:#0b2a8f}
+.po:disabled{cursor:default}
+.po.dim{opacity:.55}
+#plQ .bar{display:flex;gap:2vw;align-items:center;justify-content:center;margin-top:.6vh}
+.plMsg{font-size:2.6vh;text-align:center;padding:1.2vh 2vh;border-radius:12px;background:#0d1a5c}
+.plMsg.ok{background:#14532d}
+.plMsg.bad{background:#7f1d1d}
+.plMsg.wait{background:#1b2c7a}
+#plConf{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:20}
+#plConf .card{background:#0d1a5c;border:2px solid var(--blue2);border-radius:16px;padding:3vh 4vw;text-align:center;display:flex;flex-direction:column;gap:2vh;width:min(640px,90vw)}
+#plConf .sel{font-size:5vh;font-weight:800;letter-spacing:6px}
+</style>
+</head>
+<body>
+
+<!-- ============ DISPLAY ============ -->
+<div id="displayRoot" hidden>
+ <div id="stageWrap"><div id="stage">
+  <div class="band2"></div><div class="band"></div>
+  <div class="scene" id="scLogo">
+    <div class="big">1 <span>to</span> 5</div>
+    <div class="sub">QUIZ ARENA · Elite Qualifying Round</div>
+    <div class="sub2"><span class="tag">IDIOMS</span></div>
+  </div>
+  <div class="scene" id="scIntro">
+    <div class="hdr"><div class="brand">QUIZ ARENA · <b>1 to 5</b></div><span class="tag">ELITE</span></div>
+    <div id="introTitle"></div>
+    <div id="introGrid"></div>
+  </div>
+  <div class="scene" id="scQuestion">
+    <div class="hdr"><div class="brand">QUIZ ARENA · <b>1 to 5</b></div><span class="tag">ELITE</span><span class="sp"></span><div class="qno" id="dQno"></div></div>
+    <div id="dQ"></div>
+    <div id="dHint">เลือกได้มากกว่า 1 คำตอบ · มีคำตอบที่ถูกต้อง 1 ถึง 5 ตัวเลือก</div>
+    <div id="dOpts"></div>
+    <div id="dFoot"><div id="dNum"></div><div id="dTimeBox"><div id="dFill"></div></div><div id="dStatus"></div><div id="dAns"></div></div>
+  </div>
+  <div class="scene" id="scSummary">
+    <div class="hdr"><div class="brand">QUIZ ARENA · <b>1 to 5</b></div><span class="tag">ELITE</span></div>
+    <div id="sumTitle"></div>
+    <div id="sumList"></div>
+  </div>
+ </div></div>
+</div>
+
+<!-- ============ PLAYER ============ -->
+<div id="playerRoot" hidden>
+ <div id="pl">
+  <div id="plTop"><div id="plBrand">QUIZ ARENA · <b>1 to 5</b></div><div id="plWho"></div></div>
+  <div id="plBody"></div>
+  <div id="plNet"></div>
+ </div>
+ <div id="plConf" hidden><div class="card">
+  <div class="pl-s">ยืนยันคำตอบ (แก้ไขไม่ได้หลังยืนยัน)</div>
+  <div class="sel" id="plConfSel"></div>
+  <div style="display:flex;gap:3vw;justify-content:center"><button class="pl-btn ghost" id="plConfNo">กลับไปแก้</button><button class="pl-btn ok" id="plConfYes">ยืนยัน</button></div>
+ </div></div>
+</div>
+
+<!-- ============ CONTROL ============ -->
+<div id="controlRoot" hidden>
+ <div id="ctl">
+  <div class="topbar">
+   <div class="brand">QUIZ ARENA · <b style="color:var(--red2)">1 to 5</b></div>
+   <div class="tabs"><button data-v="vGame" class="on">เล่นเกม</button><button data-v="vScore">คะแนน</button><button data-v="vSetup">ตั้งค่า / ผู้เล่น / คำถาม</button></div>
+   <span class="sp"></span>
+   <span class="pill" id="tNet"></span>
+   <span class="pill" id="tGame"></span>
+   <span class="pill air" id="tScene"></span>
+   <button class="btn" id="bOpenDisp">เปิดจอแสดงผล</button>
+  </div>
+
+  <!-- GAME -->
+  <div class="view on" id="vGame">
+   <div class="col" style="flex:0 0 340px">
+    <div class="box" style="flex:1">
+     <h3>คลังคำถาม <span class="sp"></span><select id="poolSet"></select></h3>
+     <div class="row" style="margin-bottom:6px"><button class="btn sm" id="bUseSet">ใช้ชุดนี้ทั้ง 5 ข้อ</button><button class="btn sm" id="bShuffle">สลับลำดับที่ยังไม่ใช้</button></div>
+     <div class="help" style="margin-bottom:4px">คลิกคำถาม = ใส่แทนในข้อที่เลือกอยู่ (ยังไม่ขึ้นจอ)</div>
+     <div id="pool"></div>
+    </div>
+   </div>
+   <div class="col" style="flex:1;min-width:0">
+    <div class="box">
+     <h3>ลำดับคำถามเกมนี้ <span class="sp"></span><span class="help">เลขข้อบนจอ</span><button class="btn sm" id="bNoMinus">−</button><b id="noShow" style="min-width:24px;text-align:center"></b><button class="btn sm" id="bNoPlus">+</button></h3>
+     <div id="plan"></div>
+    </div>
+    <div class="box" style="flex:1;overflow:auto">
+     <h3><span id="pvTitle"></span><span class="sp"></span><span class="pill" id="pvPhase"></span></h3>
+     <div id="pvQ"></div>
+     <div id="pvOpts"></div>
+     <div class="row" style="margin-top:8px"><div id="ctlTimer"></div>
+      <div class="col" style="flex:1;gap:6px">
+       <div class="row" id="phaseRow">
+        <button class="btn big red" id="bPush">แสดงคำถาม<kbd>Space</kbd></button>
+        <button class="btn big pri" id="bStart">เริ่มเวลา<kbd>Space</kbd></button>
+        <button class="btn big" id="bPause">หยุด/ต่อ<kbd>P</kbd></button>
+        <button class="btn big" id="bClose">ปิดรับคำตอบ<kbd>L</kbd></button>
+       </div>
+       <div class="row" id="phaseRow2">
+        <button class="btn big ok" id="bRevealOne" style="flex:1">เฉลยทีละตัวเลือก<kbd>Enter</kbd></button>
+        <button class="btn big ok" id="bRevealAll" style="flex:1">เฉลยทั้งหมด<kbd>Shift+Enter</kbd></button>
+        <button class="btn big" id="bNext" style="flex:1">ข้อถัดไป<kbd>N</kbd></button>
+        <button class="btn" id="bAdd10">+10 วิ</button>
+        <button class="btn" id="bRepush" title="ส่งคำถามข้อนี้ใหม่ (ล้างคำตอบข้อนี้)">เริ่มข้อนี้ใหม่</button>
+       </div>
+      </div>
+     </div>
+    </div>
+    <div class="box">
+     <div class="row">
+      <span class="help">จอแสดงผล:</span>
+      <button class="btn" data-scene="logo">โลโก้<kbd>F1</kbd></button>
+      <button class="btn" data-scene="intro">ผู้เข้าแข่งขัน<kbd>F2</kbd></button>
+      <button class="btn" data-scene="question">คำถาม<kbd>F3</kbd></button>
+      <button class="btn" data-sum="top10">Top 10<kbd>F4</kbd></button>
+      <button class="btn" data-sum="ind">อันดับทุกคน<kbd>F5</kbd></button>
+      <button class="btn" data-sum="team">อันดับทีม<kbd>F6</kbd></button>
+     </div>
+    </div>
+   </div>
+   <div class="col" style="flex:0 0 420px">
+    <div class="box"><div id="mirrorBox"><iframe id="mirror" tabindex="-1"></iframe></div></div>
+    <div class="box" style="flex:1">
+     <h3>ผู้เล่น <span id="pStat" class="help"></span></h3>
+     <div class="help" style="margin-bottom:6px">น้ำเงินขอบ = ออนไลน์ · เขียว = Confirm แล้ว · ส้ม = ส่งช้า (ไม่นับ) · คลิกเพื่อแก้คำตอบแทน</div>
+     <div id="pgrid"></div>
+    </div>
+   </div>
+  </div>
+
+  <!-- SCORE -->
+  <div class="view" id="vScore">
+   <div class="box" style="max-height:100%;overflow:auto">
+    <h3>คะแนนรายบุคคล (เห็นเฉพาะจอควบคุม) <span class="sp"></span><button class="btn sm" id="bCsv">Export CSV ทุกเกม</button></h3>
+    <div class="help">เวลารวม = เวลาที่ใช้ตอบ (นับเฉพาะข้อที่ Confirm ทันเวลา) ใช้ตัดสินกรณีคะแนนเท่ากันได้</div>
+    <div id="scoreTbl"></div>
+   </div>
+   <div class="box" style="flex:0 0 380px;max-height:100%;overflow:auto">
+    <h3>คะแนนรวมทีม (เฉพาะเกมนี้)</h3>
+    <div id="teamTbl"></div>
+   </div>
+  </div>
+
+  <!-- SETUP -->
+  <div class="view" id="vSetup">
+   <div class="col" style="flex:1">
+    <div class="box">
+     <h3>การเชื่อมต่อแท็บเล็ต</h3>
+     <div class="row"><span class="pill" id="sNet"></span><span>ห้อง <b id="sRoom" style="font-size:20px;letter-spacing:2px"></b></span><button class="btn sm" id="bNewRoom">สร้างห้องใหม่</button></div>
+     <div class="row" style="margin-top:8px"><input type="text" id="sLink" readonly style="flex:1"><button class="btn pri" id="bCopy">คัดลอกลิงก์</button></div>
+     <div class="row" style="margin-top:8px">Firebase databaseURL <input type="text" id="sDb" style="flex:1" placeholder="https://xxxx-default-rtdb.asia-southeast1.firebasedatabase.app"><button class="btn sm" id="bDbSave">บันทึก</button></div>
+     <div class="row" style="margin-top:8px">ลิงก์หน้าแท็บเล็ต <input type="text" id="sPage" style="flex:1"></div>
+     <div class="help" style="margin-top:6px">เปิดลิงก์บนแท็บเล็ตทุกเครื่อง ผู้เล่นพิมพ์ ID ของตัวเอง · ถ้าไม่ใส่ databaseURL จะทำงานแบบออฟไลน์ (ทดสอบในเครื่องเดียว)</div>
+    </div>
+    <div class="box">
+     <h3>เกม</h3>
+     <div class="row">เวลาตอบต่อข้อ <input type="number" id="sSec" min="5" max="300" style="width:80px"> วินาที <span class="sp"></span>
+      <button class="btn" id="bNewGame">บันทึกผลเกมนี้ แล้วขึ้นเกมใหม่</button>
+      <button class="btn" id="bCsv2">Export CSV ทุกเกม</button>
+      <button class="btn red" id="bReset">ล้างข้อมูลทั้งหมด</button>
+     </div>
+    </div>
+    <div class="box">
+     <h3>คลังคำถาม <span class="help" id="bankInfo"></span><span class="sp"></span>
+      <label class="btn sm">นำเข้า JSON<input type="file" id="fBank" accept=".json" hidden></label>
+      <button class="btn sm" id="bBankBuiltin">ใช้คลังในตัว</button></h3>
+    </div>
+   </div>
+   <div class="col" style="flex:1">
+    <div class="box" style="max-height:calc(100vh - 100px)">
+     <h3>รายชื่อผู้เล่น <span class="help" id="rosterInfo"></span><span class="sp"></span><button class="btn sm pri" id="bPaste">วางรายชื่อจาก Excel</button></h3>
+     <div style="overflow:auto"><table class="t" id="rosterTbl"></table></div>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <div class="modal" id="mPaste" hidden><div class="card">
+  <h3>วางรายชื่อจาก Excel</h3>
+  <div class="help">คัดลอก 3 คอลัมน์: ID, ชื่อ-สกุล, โรงเรียน/ทีม (ไม่ต้องมีหัวตาราง ถ้ามีจะข้ามให้เอง) · จะแทนที่รายชื่อเดิม</div>
+  <textarea id="pasteTxt" rows="14"></textarea>
+  <div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn" id="pCancel">ยกเลิก</button><button class="btn pri" id="pOk">ใช้รายชื่อนี้</button></div>
+ </div></div>
+ <div class="modal" id="mAns" hidden><div class="card">
+  <h3 id="maHead"></h3>
+  <div class="help" id="maInfo"></div>
+  <div class="lettersPick" id="maPick"></div>
+  <div class="row"><button class="btn red" id="maDel">ลบคำตอบ (นับเป็นไม่ได้ Confirm)</button><span class="sp"></span><button class="btn" id="maCancel">ยกเลิก</button><button class="btn ok" id="maOk">บันทึกเป็นคำตอบที่ Confirm แล้ว</button></div>
+ </div></div>
+ <div class="modal" id="mAsk" hidden><div class="card">
+  <h3 id="askHead"></h3><div id="askBody" class="help"></div>
+  <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" id="askNo">ยกเลิก</button><button class="btn red" id="askYes">ตกลง</button></div>
+ </div></div>
+ <div class="toast" id="toast" hidden></div>
+</div>
+
+<script>
+const BUILTIN = /*__DATA__*/null;
+const PLAYER_ONLY = true;
+const BAKED_DB_RAW = 'https://quiz-arena-1aa6b-default-rtdb.asia-southeast1.firebasedatabase.app';
+const BAKED_DB = BAKED_DB_RAW.indexOf('/*') === 0 ? '' : BAKED_DB_RAW;
+const BAKED_PAGE_RAW = 'https://tamonethai.github.io/quizarena/1to5/';
+const BAKED_PAGE = BAKED_PAGE_RAW.indexOf('/*') === 0 ? '' : BAKED_PAGE_RAW;
+const QS = new URLSearchParams(location.search);
+const MODE = (PLAYER_ONLY || location.hash.indexOf('player') > -1 || QS.has('room')) ? 'player' : location.hash.indexOf('display') > -1 ? 'display' : 'control';
+const IS_MIRROR = location.hash.indexOf('mirror') > -1;
+const CH = 'quiz-arena-1to5';
+const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+let bc = null; try { bc = new BroadcastChannel(CH); } catch (e) {}
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+
+// ---- Firebase Realtime Database over REST + streaming (no SDK) ----
+function RTDB(base) {
+  base = String(base || '').trim().replace(/\/+$/, '');
+  const url = p => base + '/' + p + '.json';
+  const j = r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status));
+  return {
+    base,
+    put: (p, v) => fetch(url(p), { method: 'PUT', body: JSON.stringify(v) }).then(j),
+    get: p => fetch(url(p)).then(j),
+    del: p => fetch(url(p), { method: 'DELETE' }).then(j),
+    stream(p, onEvent, onStatus) {
+      let es = null, closed = false, t = 0;
+      function open() {
+        if (closed) return;
+        es = new EventSource(url(p));
+        es.onopen = () => onStatus && onStatus(true);
+        es.onerror = () => { onStatus && onStatus(false); if (es.readyState === 2) { clearTimeout(t); t = setTimeout(open, 2000); } };
+        ['put', 'patch'].forEach(ty => es.addEventListener(ty, e => { try { const m = JSON.parse(e.data); onEvent(ty, m.path, m.data); } catch (x) {} }));
+        es.addEventListener('cancel', () => { onStatus && onStatus(false); });
+      }
+      open();
+      return { close() { closed = true; clearTimeout(t); es && es.close(); } };
+    }
+  };
+}
+const SV = { '.sv': 'timestamp' };
+const cleanRoom = r => String(r || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const roomPath = room => 'rooms/O2F_' + cleanRoom(room); // own key prefix, separate from Vocab Stackings rooms
+const newRoom = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+function parseDbUrl(s) {
+  s = String(s || '');
+  const m = s.match(/https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)/i) || s.match(/http:\/\/(localhost|127\.0\.0\.1):\d+/i);
+  return m ? m[0] : '';
+}
+const cleanId = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+const fbKey = s => cleanId(s).replace(/[.#$\[\]\/]/g, '_');
+
+/* ==================================================================
+   DISPLAY
+   ================================================================== */
+if (MODE === 'display') {
+  document.body.className = 'display';
+  $('displayRoot').hidden = false;
+  const stage = $('stage');
+  function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = 'scale(' + s + ')'; }
+  addEventListener('resize', fit); fit();
+  if (!IS_MIRROR) document.addEventListener('dblclick', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); });
+  let P = null, timer = { running: false, left: 30000, dur: 30000, endAt: 0 }, keys = {};
+  function onMsg(m) { if (!m || m.ch !== CH || m.type !== 'state') return; P = m.payload; timer = Object.assign({}, P.timer); if (timer.running) timer.endAt = performance.now() + timer.left; render(); }
+  addEventListener('message', e => onMsg(e.data));
+  if (bc) bc.onmessage = e => onMsg(e.data);
+  const hello = { ch: CH, type: 'hello' };
+  if (bc) bc.postMessage(hello);
+  try { (window.opener || (window.parent !== window ? window.parent : null))?.postMessage(hello, '*'); } catch (e) {}
+
+  function once(name, key, fn) { if (keys[name] !== key) { keys[name] = key; fn(); } }
+  function render() {
+    if (!P) return;
+    const sc = { logo: 'scLogo', intro: 'scIntro', question: 'scQuestion', summary: 'scSummary' };
+    Object.keys(sc).forEach(k => $(sc[k]).classList.toggle('on', P.scene === k));
+    // intro: team cards
+    once('intro', JSON.stringify(P.roster) + P.game, () => {
+      const teams = [], idx = {};
+      P.roster.forEach(([id, name, team]) => { const t = team || '—'; if (!(t in idx)) { idx[t] = teams.length; teams.push({ t, m: [] }); } teams[idx[t]].m.push(name || id); });
+      const n = teams.length, cols = n <= 8 ? 2 : n <= 15 ? 3 : n <= 24 ? 4 : n <= 35 ? 5 : 6;
+      const rows = Math.ceil(n / cols) || 1, h = Math.floor((790 - (rows - 1) * 14) / rows);
+      const maxM = Math.max(1, ...teams.map(t => t.m.length)); const fs = Math.max(12, Math.min(30, Math.floor((h - 22) / ((maxM + 1) * 1.38))));
+      $('introTitle').innerHTML = 'ผู้เข้าแข่งขัน<small>' + P.roster.length + ' คน · ' + n + ' ทีม</small>';
+      const g = $('introGrid'); g.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)'; g.style.gridAutoRows = h + 'px';
+      g.innerHTML = teams.map((t, i) => '<div class="tcard" style="animation-delay:' + (i * .04) + 's"><div class="tn" style="font-size:' + (fs + 2) + 'px">' + esc(t.t) + '</div><div class="mm" style="font-size:' + fs + 'px">' + t.m.map(esc).join('<br>') + '</div></div>').join('');
+    });
+    // question
+    const q = P.q;
+    if (q) {
+      $('dQno').textContent = 'ข้อที่ ' + q.no + '/' + q.total;
+      once('q', q.k, () => {
+        $('dQ').textContent = q.text;
+        const len = q.text.length, fs = len > 110 ? 46 : len > 80 ? 52 : 62;
+        $('dQ').style.fontSize = fs + 'px';
+        $('dOpts').innerHTML = q.opts.map((o, i) => '<div class="opt" id="dO' + i + '" style="animation-delay:' + (i * .08) + 's"><div class="L">' + LETTERS[i] + '</div><div class="bar"></div><div class="T">' + esc(o) + '<small></small></div><div class="cnt"></div><div class="mk"></div></div>').join('');
+      });
+      q.opts.forEach((o, i) => {
+        const el = $('dO' + i); if (!el) return;
+        const shown = q.phase === 'reveal' && i < q.revealN && q.key;
+        const yes = shown && q.key.indexOf(LETTERS[i]) > -1;
+        el.classList.toggle('yes', !!(shown && yes)); el.classList.toggle('no', !!(shown && !yes));
+        el.querySelector('.mk').textContent = shown ? (yes ? '✓' : '✗') : '';
+        el.querySelector('small').textContent = shown && q.mean ? q.mean[i] : '';
+        const T = el.querySelector('.T'); T.style.paddingTop = shown && q.mean ? '0' : ''; el.style.height = q.phase === 'reveal' && q.mean ? '108px' : '';
+        const c = shown && q.counts ? q.counts[i] : null;
+        el.querySelector('.cnt').textContent = c != null ? c + ' คน' : '';
+        el.querySelector('.bar').style.width = c != null && q.nAns ? 'calc((100% - 110px) * ' + (c / q.nAns) + ')' : '0';
+      });
+      const st = { shown: 'เตรียมตัว…', open: '', paused: 'หยุดเวลา', closed: 'หมดเวลา', reveal: 'เฉลย' }[q.phase] || '';
+      $('dStatus').textContent = st;
+      $('dAns').innerHTML = 'Confirm แล้ว <b>' + q.nDone + '</b>/' + P.nPlayers;
+      $('dFoot').style.visibility = q.phase === 'reveal' ? 'hidden' : 'visible';
+      $('dTimeBox').style.visibility = $('dNum').style.visibility = (q.phase === 'reveal') ? 'hidden' : 'visible';
+      $('dHint').style.visibility = q.phase === 'reveal' ? 'hidden' : 'visible';
+    } else {
+      $('dQno').textContent = ''; $('dQ').textContent = ''; $('dOpts').innerHTML = ''; keys.q = ''; $('dFoot').style.visibility = 'hidden'; $('dHint').style.visibility = 'hidden';
+    }
+    // summary
+    if (P.scene === 'summary' && P.rank) {
+      once('sum', JSON.stringify(P.rank) + P.sumMode, () => {
+        const R = P.rank, L = $('sumList');
+        let rows, cols, fs, rkW, title;
+        if (P.sumMode === 'team') { title = 'อันดับคะแนนรวมทีม<small>เฉพาะแรงก์ Elite · เกม 1 to 5</small>'; }
+        else if (P.sumMode === 'top10') { title = 'Top 10<small>คะแนนสูงสุดรายบุคคล</small>'; }
+        else { title = 'อันดับคะแนนรายบุคคล<small>' + R.length + ' คน</small>'; }
+        $('sumTitle').innerHTML = title;
+        const list = P.sumMode === 'top10' ? R.slice(0, 10) : R;
+        const n = list.length;
+        cols = P.sumMode === 'top10' ? 1 : n <= 12 ? 1 : n <= 26 ? 2 : 3;
+        rows = Math.max(1, Math.ceil(n / cols));
+        const H = 800, gap = 8, h = Math.min(P.sumMode === 'top10' ? 72 : 64, Math.floor((H - (rows - 1) * gap) / rows));
+        fs = Math.max(12, Math.min(34, Math.floor(h * .45))); rkW = Math.max(40, h * 1.1);
+        L.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)'; L.style.gridTemplateRows = 'repeat(' + rows + ',' + h + 'px)';
+        L.innerHTML = list.map((r, i) => {
+          const order = n - 1 - i; // reveal from the bottom up
+          const sub = P.sumMode === 'team' ? r.sub : r.team;
+          const two = h >= 44;
+          return '<div class="srow' + (r.rank === 1 && r.score > 0 ? ' top' : '') + '" style="height:' + h + 'px;animation-delay:' + (order * (P.sumMode === 'top10' ? .45 : Math.min(.12, 6 / n))) + 's"><div class="rk" style="width:' + rkW + 'px;font-size:' + fs + 'px">' + r.rank + '</div><div class="nm"><b style="font-size:' + fs + 'px">' + esc(r.name) + '</b>' + (two && sub ? '<small style="font-size:' + Math.round(fs * .62) + 'px">' + esc(sub) + '</small>' : '') + '</div><div class="pt" style="font-size:' + Math.round(fs * 1.15) + 'px">' + r.score + '</div></div>';
+        }).join('');
+      });
+    } else keys.sum = '';
+  }
+  function tick() {
+    if (P && P.q) {
+      const left = timer.running ? Math.max(0, timer.endAt - performance.now()) : timer.left;
+      $('dFill').style.transform = 'scaleX(' + (left / timer.dur) + ')';
+      const low = left <= 5000;
+      $('dFill').classList.toggle('low', low); $('dNum').classList.toggle('low', low && timer.running);
+      $('dNum').textContent = Math.ceil(left / 1000);
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+/* ==================================================================
+   PLAYER (tablet)
+   ================================================================== */
+else if (MODE === 'player') {
+  document.body.className = 'player';
+  $('playerRoot').hidden = false;
+  let room = cleanRoom(QS.get('room') || lsGet('o2f_room'));
+  let dbUrl = parseDbUrl(QS.get('db') || '') || lsGet('o2f_db') || BAKED_DB;
+  lsSet('o2f_room', room); lsSet('o2f_db', dbUrl);
+  let myId = lsGet('o2f_id_' + room);
+  let dev = lsGet('o2f_dev'); if (!dev) { dev = newRoom() + newRoom(); lsSet('o2f_dev', dev); }
+  let P = null, db = null, es = null, hb = 0, timer = { running: false, left: 30000, dur: 30000, endAt: 0 };
+  let draft = '', pendingId = '', idErr = '', viewKey = '', confOpen = false;
+  let mem = {}; try { mem = JSON.parse(lsGet('o2f_mem_' + room) || '{}'); } catch (e) {}
+  const saveMem = () => lsSet('o2f_mem_' + room, JSON.stringify(mem));
+  // mem[k] = { sel:'AC', sent:true, ok:bool(put acknowledged) }
+
+  function onState(p) { P = p; timer = Object.assign({}, P.timer); if (timer.running) timer.endAt = performance.now() + timer.left; render(); }
+  function net(ok) { $('plNet').textContent = (ok ? '● เชื่อมต่อแล้ว' : '○ กำลังเชื่อมต่อใหม่…') + (room ? ' · ห้อง ' + room : ''); $('plNet').style.color = ok ? '#86efac' : '#ffb4bd'; }
+  function connect() {
+    if (es) { es.close(); es = null; } clearInterval(hb); P = null;
+    if (!dbUrl) { db = null; net(true); if (bc) bc.postMessage({ ch: CH, type: 'hello' }); return; }
+    if (!room) return;
+    db = RTDB(dbUrl);
+    es = db.stream(roomPath(room) + '/state', (ty, path, data) => { if (path === '/' && data && typeof data.j === 'string') { try { onState(JSON.parse(data.j)); } catch (e) {} } }, net);
+    const beat = () => { if (myId && db) db.put(roomPath(room) + '/pres/' + fbKey(myId), SV).catch(() => {}); };
+    beat(); hb = setInterval(beat, 8000);
+  }
+  if (bc) bc.onmessage = e => { const m = e.data; if (!db && m && m.ch === CH && m.type === 'state') onState(m.payload); };
+  function send(path, val) {
+    if (db) return db.put(roomPath(room) + '/' + path, val);
+    if (bc) bc.postMessage({ ch: CH, type: 'w', path, val: JSON.parse(JSON.stringify(val, (k, v) => v && v['.sv'] ? Date.now() : v)) });
+    return Promise.resolve(true);
+  }
+  function join(id) {
+    myId = id; lsSet('o2f_id_' + room, id);
+    send('join/' + fbKey(id), { t: SV, d: dev }).catch(() => {});
+    if (db) db.put(roomPath(room) + '/pres/' + fbKey(id), SV).catch(() => {});
+    else send('pres/' + fbKey(id), SV);
+    viewKey = ''; render();
+  }
+  if (!db) setInterval(() => { if (!dbUrl && myId) send('pres/' + fbKey(myId), SV); }, 8000);
+  // staff: hold the logo 3 s to sign this tablet out
+  let holdT = 0;
+  $('plBrand').addEventListener('pointerdown', () => { holdT = setTimeout(() => { myId = ''; lsSet('o2f_id_' + room, ''); if (!QS.get('room')) { room = ''; lsSet('o2f_room', ''); } viewKey = ''; connect(); render(); }, 3000); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => $('plBrand').addEventListener(n, () => clearTimeout(holdT)));
+  // keep the screen awake
+  let wl = null; const wake = () => { try { if (!wl && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { wl = l; l.addEventListener('release', () => wl = null); }).catch(() => {}); } catch (e) {} };
+  document.addEventListener('pointerdown', wake); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+
+  const nameOf = id => { if (!P) return null; const r = P.roster.find(x => x[0] === id); return r || null; };
+  function timeLeft() { return timer.running ? Math.max(0, timer.endAt - performance.now()) : timer.left; }
+  function canAnswer() { const q = P && P.q; return q && q.phase === 'open' && timeLeft() > 0 && !(mem[q.k] && mem[q.k].sent); }
+
+  function render() {
+    const me = myId ? nameOf(myId) : null;
+    $('plWho').innerHTML = myId ? esc(me ? me[1] : myId) + '<small>' + esc(myId) + (me && me[2] ? ' · ' + esc(me[2]) : '') + '</small>' : '';
+    let key, html;
+    if (!room && dbUrl) {
+      key = 'room';
+      html = '<h2 class="pl-h">ใส่รหัสห้อง</h2><div class="pl-s">รหัสห้องอยู่บนจอควบคุม (สำหรับเจ้าหน้าที่)</div><input class="pl-in" id="pRoom" autocomplete="off" spellcheck="false" maxlength="8"><button class="pl-btn" id="pRoomOk">ตกลง</button>';
+    } else if (!P) {
+      key = 'conn'; html = '<h2 class="pl-h">กำลังเชื่อมต่อกับระบบ…</h2><div class="pl-s">ตรวจสอบว่าแท็บเล็ตต่ออินเทอร์เน็ตแล้ว</div>';
+    } else if (!myId || !me) {
+      if (myId && !me) { myId = ''; lsSet('o2f_id_' + room, ''); }
+      if (pendingId) {
+        const r = nameOf(pendingId);
+        key = 'idok|' + pendingId;
+        html = '<h2 class="pl-h">ใช่คุณใช่ไหม?</h2><div class="plMsg" style="font-size:3.4vh"><b>' + esc(r[1]) + '</b><br><span class="pl-s">' + esc(r[0]) + (r[2] ? ' · ' + esc(r[2]) : '') + '</span></div><div style="display:flex;gap:4vw"><button class="pl-btn ghost" id="pNo">ไม่ใช่</button><button class="pl-btn ok" id="pYes">ใช่ ยืนยัน</button></div>';
+      } else {
+        key = 'id|' + idErr;
+        html = '<h2 class="pl-h">พิมพ์รหัสผู้สมัคร (ID)</h2><div class="pl-s">ดู ID ได้จากบัตรผู้เข้าแข่งขัน</div><input class="pl-in" id="pId" autocomplete="off" spellcheck="false" maxlength="12" value="' + esc(draft) + '"><div class="pl-err">' + esc(idErr) + '</div><button class="pl-btn" id="pIdOk">ตกลง</button>';
+      }
+    } else if (P.scene === 'summary') {
+      key = 'end|' + P.game; html = '<h2 class="pl-h">จบเกมแล้ว</h2><div class="pl-s">ขอบคุณที่ร่วมแข่งขัน · ติดตามผลคะแนนบนจอใหญ่</div>';
+    } else if (!P.q) {
+      key = 'wait|' + P.game; html = '<h2 class="pl-h">พร้อมแล้ว</h2><div class="pl-s">รอคำถามข้อแรก · เมื่อคำถามขึ้น แตะเลือกคำตอบ (เลือกได้หลายข้อ) แล้วกด Confirm ภายในเวลา</div>';
+    } else {
+      const q = P.q, m = mem[q.k] || (mem[q.k] = { sel: '' });
+      const can = canAnswer();
+      key = 'q|' + q.k + '|' + q.phase + '|' + can + '|' + m.sel + '|' + !!m.sent + '|' + !!m.ok + '|' + (P.done || []).indexOf(myId);
+      const opts = q.opts.map((o, i) => { const L = LETTERS[i], on = m.sel.indexOf(L) > -1; return '<button class="po' + (on ? ' on' : '') + (!can && !on ? ' dim' : '') + '" data-l="' + L + '"' + (can ? '' : ' disabled') + '><span class="L">' + L + '</span><span>' + esc(o) + '</span><span class="ck">' + (on ? '✓' : '') + '</span></button>'; }).join('');
+      let bar;
+      const got = (P.done || []).indexOf(myId) > -1;
+      if (m.sent) bar = '<div class="plMsg ok">✓ ส่งคำตอบแล้ว: <b>' + (m.sel ? m.sel.split('').join(', ') : 'ไม่เลือกตัวเลือกใด') + '</b>' + (got || m.ok ? '' : ' · กำลังส่ง…') + '</div>';
+      else if (q.phase === 'shown') bar = '<div class="plMsg wait">อ่านคำถามได้เลย · รอสัญญาณเริ่มจับเวลา</div>';
+      else if (q.phase === 'paused') bar = '<div class="plMsg wait">หยุดเวลาชั่วคราว</div>';
+      else if (can) bar = '<button class="pl-btn red" id="pConfirm" style="width:100%">Confirm ยืนยันคำตอบ</button>';
+      else bar = '<div class="plMsg bad">หมดเวลา / ปิดรับคำตอบแล้ว · ไม่ได้กด Confirm</div>';
+      html = '<div id="plQ"><div class="qh"><span class="qn">ข้อที่ ' + q.no + '/' + q.total + '</span><span class="tm" id="pTm"></span></div><div class="qt">' + esc(q.text) + '</div><div class="hint">เลือกได้มากกว่า 1 ตัวเลือก แล้วกด Confirm ก่อนหมดเวลา</div>' + opts + '<div class="bar">' + bar + '</div></div>';
+    }
+    if (key !== viewKey) {
+      viewKey = key;
+      $('plBody').innerHTML = html;
+      bind();
+    }
+    if (confOpen && !canAnswer()) { confOpen = false; $('plConf').hidden = true; }
+  }
+  function bind() {
+    const r = $('pRoomOk'); if (r) { const go = () => { const v = cleanRoom($('pRoom').value); if (v) { room = v; lsSet('o2f_room', room); myId = lsGet('o2f_id_' + room); try { mem = JSON.parse(lsGet('o2f_mem_' + room) || '{}'); } catch (e) { mem = {}; } connect(); viewKey = ''; render(); } }; r.onclick = go; $('pRoom').onkeydown = e => { if (e.key === 'Enter') go(); }; }
+    const ii = $('pId'); if (ii) {
+      const go = () => { const v = cleanId(ii.value); draft = v; if (!v) return; if (!nameOf(v)) { idErr = 'ไม่พบ ID "' + v + '" ในรายชื่อเกมนี้ · ตรวจสอบอีกครั้ง หรือแจ้งเจ้าหน้าที่'; viewKey = ''; render(); return; } idErr = ''; pendingId = v; viewKey = ''; render(); };
+      $('pIdOk').onclick = go; ii.onkeydown = e => { if (e.key === 'Enter') go(); }; ii.oninput = () => { draft = ii.value; };
+    }
+    if ($('pYes')) { $('pYes').onclick = () => { const id = pendingId; pendingId = ''; draft = ''; join(id); }; $('pNo').onclick = () => { pendingId = ''; viewKey = ''; render(); }; }
+    document.querySelectorAll('.po').forEach(b => b.onclick = () => {
+      if (!canAnswer()) return;
+      const q = P.q, m = mem[q.k], L = b.dataset.l;
+      m.sel = m.sel.indexOf(L) > -1 ? m.sel.replace(L, '') : LETTERS.filter(x => x === L || m.sel.indexOf(x) > -1).join('');
+      saveMem(); render();
+    });
+    if ($('pConfirm')) $('pConfirm').onclick = () => {
+      if (!canAnswer()) return;
+      const m = mem[P.q.k];
+      $('plConfSel').textContent = m.sel ? m.sel.split('').join(' , ') : 'ไม่เลือกตัวเลือกใดเลย';
+      $('plConfSel').style.fontSize = m.sel ? '' : '3vh';
+      confOpen = true; $('plConf').hidden = false;
+    };
+  }
+  $('plConfNo').onclick = () => { confOpen = false; $('plConf').hidden = true; };
+  $('plConfYes').onclick = () => {
+    confOpen = false; $('plConf').hidden = true;
+    if (!canAnswer()) { render(); return; }
+    const k = P.q.k, m = mem[k];
+    m.sent = true; saveMem(); render();
+    const val = { s: m.sel || '-', t: SV, c: Date.now(), d: dev };
+    let tries = 0;
+    const attempt = () => send('ans/' + fbKey(myId) + '/' + k, val).then(() => { m.ok = true; saveMem(); render(); }).catch(() => { if (++tries < 20) setTimeout(attempt, 700); });
+    attempt();
+  };
+  function tick() {
+    if (P && P.q && $('pTm')) {
+      const left = timeLeft();
+      $('pTm').textContent = P.q.phase === 'reveal' || P.q.phase === 'closed' ? '' : Math.ceil(left / 1000);
+      $('pTm').classList.toggle('low', left <= 5000);
+      if (left <= 0 && P.q.phase === 'open' && viewKey.indexOf('|true|') > -1) render();
+    }
+    requestAnimationFrame(tick);
+  }
+  connect(); render(); tick();
+}
+
+/* ==================================================================
+   CONTROL
+   ================================================================== */
+else {
+  document.body.className = 'control';
+  $('controlRoot').hidden = false;
+  const LS = 'o2f_ctl_v1';
+  const now = () => Date.now();
+  let off = 0; // server clock offset (server = now() + off)
+  const nowS = () => now() + off;
+  function mkSlots() { return [0, 1, 2, 3, 4].map(i => ({ qid: null, k: null, phase: 'idle', revealN: 0, segs: [], no: i + 1 })); }
+  function fresh() {
+    return { room: newRoom(), db: BAKED_DB, page: BAKED_PAGE, sec: 30, roster: [], bank: null, used: {}, order: null, game: 1, slots: mkSlots(), cur: 0, onAir: -1,
+      scene: 'logo', sumMode: 'ind', timer: { running: false, left: 30000, dur: 30000, endAt: 0 }, raw: {}, ans: {}, joined: {}, pres: {}, history: [], poolSet: '1' };
+  }
+  let S; try { S = JSON.parse(localStorage.getItem(LS)); } catch (e) {}
+  if (!S || !S.slots) S = fresh();
+  const F = fresh(); for (const k in F) if (!(k in S)) S[k] = F[k];
+  let saveT = 0; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { toast('บันทึกลงเครื่องไม่สำเร็จ'); } }, 150); };
+  const bank = () => (S.bank && S.bank.length ? S.bank : (BUILTIN && BUILTIN.one_to_five) || []);
+  const qById = id => bank().find(q => q.id === id);
+  if (!S.slots.some(s => s.qid) && bank().length) { useSet(S.poolSet || '1', true); }
+
+  function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, 2600); }
+  function ask(head, body, yes) { $('askHead').textContent = head; $('askBody').textContent = body; $('mAsk').hidden = false; $('askYes').onclick = () => { $('mAsk').hidden = true; yes(); }; }
+  $('askNo').onclick = () => $('mAsk').hidden = true;
+
+  // ---------- connection ----------
+  let db = null, streams = [], netOk = false, lastPub = '', pubT = 0, pubBusy = false;
+  function connect() {
+    streams.forEach(s => s.close()); streams = []; netOk = false;
+    db = S.db ? RTDB(S.db) : null;
+    if (!db) { renderNet(); return; }
+    const base = roomPath(S.room);
+    streams.push(db.stream(base + '/ans', (ty, path, data) => onTree('ans', path, data), ok => { netOk = ok; renderNet(); if (ok) { syncClock(); lastPub = ''; pubNow(); } }));
+    streams.push(db.stream(base + '/join', (ty, path, data) => onTree('join', path, data)));
+    streams.push(db.stream(base + '/pres', (ty, path, data) => onTree('pres', path, data)));
+    syncClock();
+  }
+  function syncClock() {
+    if (!db) { off = 0; return Promise.resolve(); }
+    const t0 = now();
+    return db.put(roomPath(S.room) + '/clock', SV).then(v => { const t1 = now(); if (typeof v === 'number') off = v - (t0 + t1) / 2; }).catch(() => {});
+  }
+  setInterval(syncClock, 60000);
+  function onTree(kind, path, data) {
+    const parts = path.split('/').filter(Boolean);
+    let entries = [];
+    if (kind === 'ans') {
+      if (parts.length === 0) { for (const id in (data || {})) for (const k in (data[id] || {})) entries.push([id, k, data[id][k]]); }
+      else if (parts.length === 1) { for (const k in (data || {})) entries.push([parts[0], k, data[k]]); }
+      else entries.push([parts[0], parts[1], data]);
+      entries.forEach(([id, k, v]) => ingestAns(id, k, v));
+    } else {
+      if (parts.length === 0) { for (const id in (data || {})) ingestMeta(kind, id, data[id]); }
+      else ingestMeta(kind, parts[0], data);
+    }
+    renderSoon();
+  }
+  function ingestMeta(kind, id, v) {
+    if (v == null) return;
+    if (kind === 'pres') S.pres[id] = typeof v === 'number' ? v : nowS();
+    else {
+      const prev = S.joined[id];
+      if (prev && prev.d && v.d && prev.d !== v.d) v.dup = true;
+      S.joined[id] = v; S.pres[id] = typeof v.t === 'number' ? v.t : nowS();
+    }
+    save();
+  }
+  function slotByK(k) { return S.slots.find(s => s.k === k); }
+  function ingestAns(id, k, v) {
+    if (!v || typeof v !== 'object') return;
+    const sl = slotByK(k); if (!sl) return;
+    S.raw[k] = S.raw[k] || {};
+    if (S.raw[k][id]) return; // first answer wins
+    S.raw[k][id] = v;
+    S.ans[k] = S.ans[k] || {};
+    if (S.ans[k][id] && S.ans[k][id].manual) return;
+    const t = typeof v.t === 'number' ? v.t : nowS();
+    S.ans[k][id] = judge(sl, t, v.s === '-' ? '' : String(v.s || '').replace(/[^A-E]/g, ''));
+    save(); pubSoon();
+  }
+  function judge(sl, t, s) {
+    const segs = sl.segs; const GRACE = 1500;
+    if (!segs.length) return { s, ok: false, late: true, why: 'early', t };
+    let el = 0; for (const [a, b] of segs) { if (t < a) break; el += Math.min(t, b == null ? Infinity : b) - a; }
+    const last = segs[segs.length - 1];
+    const ok = t >= segs[0][0] - 1000 && (last[1] == null || t <= last[1] + GRACE);
+    return { s, ok, late: !ok, rt: Math.max(0, Math.min(el, S.timer.dur)), t };
+  }
+  // local (offline) mode: tablets in the same browser talk over BroadcastChannel
+  if (bc) bc.onmessage = e => {
+    const m = e.data; if (!m || m.ch !== CH) return;
+    if (m.type === 'hello') { lastPub = ''; pubNow(); }
+    if (m.type === 'w' && !db) { const p = m.path.split('/'); if (p[0] === 'ans') onTree('ans', '/' + p[1] + '/' + p[2], m.val); else onTree(p[0], '/' + p[1], m.val); }
+  };
+  addEventListener('message', e => { if (e.data && e.data.ch === CH && e.data.type === 'hello') { lastPub = ''; pubNow(); } });
+
+  // ---------- payload ----------
+  const curSlot = () => S.slots[S.cur];
+  const airSlot = () => S.onAir >= 0 ? S.slots[S.onAir] : null;
+  function keyOf(sl) { const q = qById(sl.qid); return q ? q.correct.join('') : ''; }
+  function pointsFor(sl, a) {
+    if (!a || !a.ok) return 0;
+    const key = keyOf(sl); let p = 0;
+    LETTERS.forEach(L => { if ((a.s.indexOf(L) > -1) === (key.indexOf(L) > -1)) p += 2; });
+    return p;
+  }
+  function scoreTable(slots, ans, roster) {
+    return roster.map(p => {
+      const id = fbKey(p.id); let tot = 0, time = 0; const per = [];
+      slots.forEach(sl => { const a = sl.k && ans[sl.k] ? ans[sl.k][id] : null; const pt = sl.k ? pointsFor(sl, a) : null; per.push({ a, pt }); if (pt) tot += pt; if (a && a.ok && a.rt != null) time += a.rt; });
+      return { id: p.id, name: p.name, team: p.team, per, total: tot, time };
+    });
+  }
+  function ranked() {
+    const T = scoreTable(S.slots, S.ans, S.roster).sort((a, b) => b.total - a.total || a.time - b.time);
+    let rk = 0, last = null; T.forEach((r, i) => { if (r.total !== last) { rk = i + 1; last = r.total; } r.rank = rk; }); return T;
+  }
+  function teamRank() {
+    const m = {}; scoreTable(S.slots, S.ans, S.roster).forEach(r => { const t = r.team || '—'; (m[t] = m[t] || { name: t, score: 0, n: 0, time: 0 }); m[t].score += r.total; m[t].n++; m[t].time += r.time; });
+    const T = Object.values(m).sort((a, b) => b.score - a.score || a.time - b.time);
+    let rk = 0, last = null; T.forEach((r, i) => { if (r.score !== last) { rk = i + 1; last = r.score; } r.rank = rk; r.sub = r.n + ' คน'; }); return T;
+  }
+  function timerLeft() { const t = S.timer; return t.running ? Math.max(0, t.endAt - now()) : t.left; }
+  function payload() {
+    const sl = airSlot(); let q = null;
+    if (sl && sl.k) {
+      const Q = qById(sl.qid), rev = sl.phase === 'reveal';
+      const A = S.ans[sl.k] || {}; const ids = Object.keys(A);
+      const okIds = ids.filter(id => A[id].ok);
+      q = { k: sl.k, no: sl.no, total: 5, text: Q.question, opts: LETTERS.map(L => Q.options[L]), phase: sl.phase, revealN: sl.revealN,
+        nDone: okIds.length,
+        key: rev ? Q.correct.join('') : null, mean: rev && Q.meaning_th ? LETTERS.map(L => Q.meaning_th[L] || '') : null,
+        counts: rev ? LETTERS.map(L => okIds.filter(id => A[id].s.indexOf(L) > -1).length) : null, nAns: rev ? okIds.length : 0 };
+      q.done = ids;
+    }
+    let rank = null;
+    if (S.scene === 'summary') rank = S.sumMode === 'team' ? teamRank().map(r => ({ rank: r.rank, name: r.name, sub: r.sub, score: r.score })) : ranked().map(r => ({ rank: r.rank, name: r.name, team: r.team, score: r.total }));
+    const t = S.timer;
+    return { game: S.game, scene: S.scene, sumMode: S.sumMode, roster: S.roster.map(p => [fbKey(p.id), p.name, p.team]), nPlayers: S.roster.length,
+      q: q ? Object.assign({}, q, { done: undefined }) : null, done: q ? q.done : [], timer: { running: t.running, left: timerLeft(), dur: t.dur }, rank };
+  }
+  let dispWin = null;
+  function pubNow() {
+    const P = payload(); const msg = { ch: CH, type: 'state', payload: P };
+    if (bc) bc.postMessage(msg);
+    try { $('mirror').contentWindow.postMessage(msg, '*'); } catch (e) {}
+    try { if (dispWin && !dispWin.closed) dispWin.postMessage(msg, '*'); } catch (e) {}
+    if (db) {
+      const j = JSON.stringify(P);
+      if (j === lastPub && !P.timer.running) return;
+      lastPub = j;
+      if (pubBusy) { clearTimeout(pubT); pubT = setTimeout(pubNow, 120); return; }
+      pubBusy = true;
+      db.put(roomPath(S.room) + '/state', { j, at: SV }).then(() => { pubBusy = false; }, () => { pubBusy = false; lastPub = ''; });
+    }
+  }
+  let pubS = 0; function pubSoon() { clearTimeout(pubS); pubS = setTimeout(pubNow, 150); }
+  let renS = 0; function renderSoon() { clearTimeout(renS); renS = setTimeout(render, 120); }
+  function commit() { save(); render(); pubNow(); }
+
+  // ---------- game actions ----------
+  function newK(sl) { return 'g' + S.game + 'n' + sl.no + '_' + (sl.qid || '').replace(/[^A-Za-z0-9]/g, '') + '_' + Math.random().toString(36).slice(2, 6); }
+  function resetTimer() { S.timer = { running: false, left: S.sec * 1000, dur: S.sec * 1000, endAt: 0 }; }
+  function push() {
+    const sl = curSlot(); if (!sl.qid) return toast('ข้อนี้ยังไม่มีคำถาม');
+    if (sl.k && sl.phase !== 'idle') { S.onAir = S.cur; S.scene = 'question'; return commit(); }
+    sl.k = newK(sl); sl.phase = 'shown'; sl.revealN = 0; sl.segs = []; S.used[sl.qid] = true;
+    S.onAir = S.cur; S.scene = 'question'; resetTimer(); commit();
+  }
+  function startT() {
+    const sl = curSlot(); if (S.onAir !== S.cur || !sl.k) return push();
+    if (sl.phase === 'shown') { sl.phase = 'open'; resume(); }
+    else if (sl.phase === 'paused') { sl.phase = 'open'; resume(); }
+  }
+  function resume() {
+    const sl = curSlot();
+    S.timer.running = true; S.timer.endAt = now() + S.timer.left;
+    sl.segs.push([nowS(), null]); commit();
+    syncClock().then(() => { const g = sl.segs[sl.segs.length - 1]; if (g && g[1] == null) g[0] = Math.min(g[0], nowS()); save(); });
+  }
+  function stopSeg(sl) { const g = sl.segs[sl.segs.length - 1]; if (g && g[1] == null) g[1] = nowS(); }
+  function pauseT() {
+    const sl = curSlot(); if (S.onAir !== S.cur) return;
+    if (sl.phase === 'open') { S.timer.left = timerLeft(); S.timer.running = false; stopSeg(sl); sl.phase = 'paused'; commit(); }
+    else if (sl.phase === 'paused') { sl.phase = 'open'; resume(); }
+  }
+  function closeQ() {
+    const sl = curSlot(); if (S.onAir !== S.cur) return;
+    if (sl.phase === 'open' || sl.phase === 'paused' || sl.phase === 'shown') { S.timer.left = sl.phase === 'shown' ? S.timer.left : timerLeft(); S.timer.running = false; stopSeg(sl); sl.phase = 'closed'; commit(); }
+  }
+  function add10() { if (S.timer.running) S.timer.endAt += 10000; else S.timer.left += 10000; S.timer.dur += 10000; const sl = curSlot(); if (sl.phase === 'closed' && sl.k) { sl.phase = 'paused'; } commit(); }
+  function reveal(all) {
+    const sl = curSlot(); if (S.onAir !== S.cur || !sl.k) return;
+    if (sl.phase === 'open' || sl.phase === 'paused' || sl.phase === 'shown') closeQ();
+    sl.phase = 'reveal'; sl.revealN = all ? 5 : Math.min(5, sl.revealN + 1); commit();
+  }
+  function next() {
+    if (S.cur < 4) { S.cur++; } else toast('ครบ 5 ข้อแล้ว · กดสรุปคะแนน (F4/F5/F6)');
+    commit();
+  }
+  function repush() {
+    const sl = curSlot(); if (!sl.k) return push();
+    ask('เริ่มข้อนี้ใหม่?', 'คำตอบของข้อนี้ที่รับมาแล้วจะถูกล้าง และผู้เล่นต้องตอบใหม่ (เลขข้อบนจอเหมือนเดิม)', () => { delete S.ans[sl.k]; delete S.raw[sl.k]; sl.k = null; sl.phase = 'idle'; sl.revealN = 0; sl.segs = []; S.cur = S.slots.indexOf(sl); push(); });
+  }
+  function setQ(qid) {
+    const sl = curSlot();
+    const apply = () => { if (sl.k) { delete S.ans[sl.k]; delete S.raw[sl.k]; } sl.qid = qid; sl.k = null; sl.phase = 'idle'; sl.revealN = 0; sl.segs = []; if (S.onAir === S.cur) { S.onAir = -1; } commit(); };
+    if (sl.k && sl.phase !== 'idle') ask('เปลี่ยนคำถามในข้อ ' + sl.no + '?', 'ข้อนี้ขึ้นจอไปแล้ว คำตอบที่รับมาของข้อนี้จะถูกล้าง แล้วต้องกด "แสดงคำถาม" ใหม่ (เลขข้อบนจอยังเป็นข้อ ' + sl.no + ')', apply);
+    else apply();
+  }
+  function useSet(set, silent) {
+    const qs = bank().filter(q => String(q.set) === String(set));
+    if (qs.length < 5 && !silent) return toast('ชุดนี้มีไม่ถึง 5 ข้อ');
+    const played = S.slots.some(s => s.k);
+    const apply = () => { S.slots = mkSlots(); qs.slice(0, 5).forEach((q, i) => S.slots[i].qid = q.id); S.cur = 0; S.onAir = -1; S.ans = {}; S.raw = {}; if (!silent) commit(); };
+    if (played && !silent) ask('ใช้ชุด ' + set + ' แทนทั้ง 5 ข้อ?', 'เกมนี้มีข้อที่เล่นไปแล้ว คำตอบทั้งหมดของเกมนี้จะถูกล้าง', apply); else apply();
+  }
+  function setScene(sc, mode) { S.scene = sc; if (mode) S.sumMode = mode; commit(); }
+  function renumber(d) { const sl = curSlot(); sl.no = Math.max(1, Math.min(99, sl.no + d)); commit(); }
+
+  // timer auto-close
+  setInterval(() => {
+    const sl = airSlot();
+    if (S.timer.running && timerLeft() <= 0 && sl && sl.phase === 'open') { S.timer.left = 0; S.timer.running = false; stopSeg(sl); sl.phase = 'closed'; commit(); }
+    const tl = timerLeft(); const el = $('ctlTimer'); el.textContent = Math.ceil(tl / 1000); el.classList.toggle('low', tl <= 5000 && S.timer.running);
+  }, 100);
+  setInterval(() => { renderPlayers(); }, 3000);
+
+  // ---------- render ----------
+  function renderNet() {
+    const t = !S.db ? ['ออฟไลน์ (ทดสอบในเครื่อง)', ''] : netOk ? ['ออนไลน์ · ห้อง ' + S.room, 'ok'] : ['กำลังเชื่อมต่อ…', 'bad'];
+    ['tNet', 'sNet'].forEach(id => { $(id).textContent = t[0]; $(id).className = 'pill ' + t[1]; });
+    $('sRoom').textContent = S.room;
+    const page = S.page || (location.href.split('#')[0].split('?')[0] + '#player');
+    const link = S.page ? page.replace(/[?#].*$/, '') + '?room=' + S.room : page;
+    $('sLink').value = link;
+  }
+  function render() {
+    renderNet();
+    $('tGame').textContent = 'เกมที่ ' + S.game + ' · ผู้เล่น ' + S.roster.length + ' คน';
+    $('tScene').textContent = 'ON AIR: ' + ({ logo: 'โลโก้', intro: 'ผู้เข้าแข่งขัน', question: 'คำถาม', summary: { top10: 'Top 10', ind: 'อันดับทุกคน', team: 'อันดับทีม' }[S.sumMode] }[S.scene]);
+    document.querySelectorAll('[data-scene]').forEach(b => b.classList.toggle('pri', S.scene === b.dataset.scene));
+    document.querySelectorAll('[data-sum]').forEach(b => b.classList.toggle('pri', S.scene === 'summary' && S.sumMode === b.dataset.sum));
+    // plan
+    $('plan').innerHTML = S.slots.map((sl, i) => { const q = qById(sl.qid); return '<div class="sl' + (i === S.cur ? ' cur' : '') + (sl.phase === 'reveal' ? ' done' : '') + '" data-i="' + i + '"><b>ข้อ ' + sl.no + (S.onAir === i ? ' · ON AIR' : '') + ' · ' + phaseTh(sl.phase) + '</b><div>' + (q ? esc(q.id + ' ' + q.question) : '— ยังไม่มีคำถาม —') + '</div></div>'; }).join('');
+    $('noShow').textContent = curSlot().no;
+    // preview
+    const sl = curSlot(), Q = qById(sl.qid), A = sl.k ? (S.ans[sl.k] || {}) : {};
+    $('pvTitle').textContent = 'ข้อ ' + sl.no + (Q ? ' · ' + Q.id + ' · ชุด ' + Q.set + ' · ถูก ' + Q.correct.length + ' ตัวเลือก' : '');
+    $('pvPhase').textContent = (S.onAir === S.cur ? 'ON AIR · ' : 'PREVIEW · ') + phaseTh(sl.phase); $('pvPhase').className = 'pill' + (S.onAir === S.cur ? ' air' : '');
+    $('pvQ').textContent = Q ? Q.question : '';
+    const okA = Object.values(A).filter(a => a.ok);
+    $('pvOpts').innerHTML = Q ? LETTERS.map(L => '<div class="pvo' + (Q.correct.indexOf(L) > -1 ? ' c' : '') + '"><span class="L">' + L + '</span><span>' + esc(Q.options[L]) + '</span><span class="m">' + esc(Q.meaning_th ? Q.meaning_th[L] : '') + '</span><span class="n">' + (sl.k ? okA.filter(a => a.s.indexOf(L) > -1).length + ' คน' : '') + '</span>' + (Q.correct.indexOf(L) > -1 ? '✓' : '') + '</div>').join('') : '';
+    const air = S.onAir === S.cur, ph = sl.phase;
+    $('bPush').disabled = !Q || (air && ph !== 'idle');
+    $('bStart').disabled = !(air && (ph === 'shown' || ph === 'paused'));
+    $('bPause').disabled = !(air && (ph === 'open' || ph === 'paused'));
+    $('bClose').disabled = !(air && (ph === 'open' || ph === 'paused' || ph === 'shown'));
+    $('bRevealOne').disabled = $('bRevealAll').disabled = !(air && sl.k && (ph !== 'reveal' || sl.revealN < 5));
+    $('bRevealOne').textContent = ''; $('bRevealOne').innerHTML = (ph === 'reveal' ? 'เฉลยตัวเลือก ' + (LETTERS[sl.revealN] || '') : 'เฉลยทีละตัวเลือก') + '<kbd>Enter</kbd>';
+    // pool
+    const sets = [...new Set(bank().map(q => String(q.set)))];
+    const ps = $('poolSet'); const want = '<option value="all">ทุกชุด</option>' + sets.map(s => '<option value="' + s + '">ชุด ' + s + '</option>').join('');
+    if (ps.dataset.k !== want) { ps.innerHTML = want; ps.dataset.k = want; }
+    ps.value = S.poolSet;
+    let list = bank().filter(q => S.poolSet === 'all' || String(q.set) === S.poolSet);
+    if (S.order) { const pos = {}; S.order.forEach((id, i) => pos[id] = i); list = list.slice().sort((a, b) => (pos[a.id] ?? 1e9) - (pos[b.id] ?? 1e9)); }
+    const inPlan = new Set(S.slots.map(s => s.qid));
+    $('pool').innerHTML = list.map(q => '<div class="pq' + (S.used[q.id] ? ' used' : '') + (inPlan.has(q.id) ? ' inplan' : '') + '" data-q="' + q.id + '"><span class="id">' + q.id + '</span><span class="st">ช.' + q.set + '</span><span class="tx">' + esc(q.question) + '</span><span class="nc">' + q.correct.length + '</span></div>').join('');
+    $('bankInfo').textContent = (S.bank ? 'นำเข้าเอง ' : 'คลังในตัว ') + bank().length + ' ข้อ';
+    renderPlayers(); renderScores(); renderRoster();
+    $('sSec').value = S.sec; $('sDb').value = S.db || ''; $('sPage').value = S.page || '';
+  }
+  function phaseTh(p) { return { idle: 'ยังไม่ขึ้นจอ', shown: 'ขึ้นจอแล้ว รอเริ่มเวลา', open: 'กำลังจับเวลา', paused: 'หยุดเวลา', closed: 'ปิดรับคำตอบ', reveal: 'เฉลย' }[p] || p; }
+  function renderPlayers() {
+    const sl = airSlot(), A = sl && sl.k ? (S.ans[sl.k] || {}) : {};
+    const n = S.roster.length; let on = 0, sent = 0;
+    const tNow = nowS();
+    $('pgrid').innerHTML = S.roster.map(p => {
+      const id = fbKey(p.id), a = A[id], online = S.pres[id] && tNow - S.pres[id] < 25000, j = S.joined[id];
+      if (online) on++; if (a) sent++;
+      return '<div class="pc' + (online ? ' on' : ' off') + (a ? (a.ok ? ' sent' : ' late') : '') + (j && j.dup ? ' dup' : '') + '" data-id="' + id + '" title="' + esc(p.name + ' · ' + (p.team || '')) + '"><div class="i">' + esc(p.id) + '</div><div class="nm">' + esc(p.name) + '</div><div class="a">' + (a ? (a.s || '–') + (a.rt != null ? ' · ' + (a.rt / 1000).toFixed(1) + 's' : '') + (a.manual ? ' ✎' : '') : (j ? '' : 'ยังไม่เข้า')) + '</div></div>';
+    }).join('');
+    $('pStat').textContent = 'ออนไลน์ ' + on + '/' + n + (sl && sl.k ? ' · Confirm ' + sent + '/' + n : '');
+  }
+  function renderScores() {
+    const T = ranked();
+    $('scoreTbl').innerHTML = '<table class="t"><tr><th>อันดับ</th><th>ID</th><th>ชื่อ</th><th>ทีม</th>' + S.slots.map(s => '<th>ข้อ ' + s.no + '</th>').join('') + '<th>รวม</th><th>เวลารวม</th></tr>' +
+      T.map(r => '<tr><td>' + r.rank + '</td><td>' + esc(r.id) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.team) + '</td>' + r.per.map(x => '<td class="n">' + (x.pt == null ? '' : (x.a ? (x.a.s || '–') : '✗') + ' ' + x.pt) + '</td>').join('') + '<td class="n"><b>' + r.total + '</b></td><td class="n">' + (r.time / 1000).toFixed(1) + 's</td></tr>').join('') + '</table>';
+    $('teamTbl').innerHTML = '<table class="t"><tr><th>อันดับ</th><th>ทีม</th><th>คน</th><th>คะแนน</th></tr>' + teamRank().map(r => '<tr><td>' + r.rank + '</td><td>' + esc(r.name) + '</td><td>' + r.n + '</td><td class="n"><b>' + r.score + '</b></td></tr>').join('') + '</table>';
+  }
+  function renderRoster() {
+    $('rosterInfo').textContent = S.roster.length + ' คน';
+    $('rosterTbl').innerHTML = '<tr><th>ID</th><th>ชื่อ-สกุล</th><th>โรงเรียน/ทีม</th><th>สถานะ</th></tr>' + S.roster.map(p => { const j = S.joined[fbKey(p.id)]; return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.team) + '</td><td>' + (j ? (j.dup ? '⚠ เข้าจาก 2 เครื่อง' : 'เข้าแล้ว') : '') + '</td></tr>'; }).join('');
+  }
+
+  // ---------- events ----------
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === b.dataset.v)); });
+  $('plan').onclick = e => { const d = e.target.closest('.sl'); if (d) { S.cur = +d.dataset.i; commit(); } };
+  $('pool').onclick = e => { const d = e.target.closest('.pq'); if (d) setQ(d.dataset.q); };
+  $('poolSet').onchange = e => { S.poolSet = e.target.value; save(); render(); };
+  $('bUseSet').onclick = () => { if (S.poolSet === 'all') return toast('เลือกชุดก่อน'); useSet(S.poolSet); };
+  $('bShuffle').onclick = () => { const ids = bank().map(q => q.id); const unp = ids.filter(id => !S.used[id]); for (let i = unp.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [unp[i], unp[j]] = [unp[j], unp[i]]; } S.order = ids.filter(id => S.used[id]).concat(unp); commit(); toast('สลับลำดับคำถามที่ยังไม่ใช้แล้ว'); };
+  $('bPush').onclick = push; $('bStart').onclick = startT; $('bPause').onclick = pauseT; $('bClose').onclick = closeQ;
+  $('bRevealOne').onclick = () => reveal(false); $('bRevealAll').onclick = () => reveal(true); $('bNext').onclick = next; $('bAdd10').onclick = add10; $('bRepush').onclick = repush;
+  $('bNoMinus').onclick = () => renumber(-1); $('bNoPlus').onclick = () => renumber(1);
+  document.querySelectorAll('[data-scene]').forEach(b => b.onclick = () => setScene(b.dataset.scene));
+  document.querySelectorAll('[data-sum]').forEach(b => b.onclick = () => setScene('summary', b.dataset.sum));
+  $('bOpenDisp').onclick = () => { dispWin = window.open(location.href.split('#')[0] + '#display', 'o2f_display', 'width=1280,height=720'); setTimeout(pubNow, 800); };
+  $('mirror').src = location.href.split('#')[0] + '#display-mirror';
+  const fitMirror = () => { const w = $('mirrorBox').clientWidth; $('mirror').style.transform = 'scale(' + (w / 1920) + ')'; };
+  addEventListener('resize', fitMirror); setTimeout(fitMirror, 50);
+  $('mirror').onload = () => { fitMirror(); setTimeout(pubNow, 200); };
+  addEventListener('keydown', e => {
+    if (e.target.matches('input,textarea,select') || !$('mPaste').hidden || !$('mAns').hidden || !$('mAsk').hidden) return;
+    const k = e.key, sl = curSlot(), air = S.onAir === S.cur;
+    const map = { F1: () => setScene('logo'), F2: () => setScene('intro'), F3: () => setScene('question'), F4: () => setScene('summary', 'top10'), F5: () => setScene('summary', 'ind'), F6: () => setScene('summary', 'team') };
+    if (map[k]) { e.preventDefault(); return map[k](); }
+    if (k === ' ') { e.preventDefault(); if (!air || sl.phase === 'idle') push(); else if (sl.phase === 'shown' || sl.phase === 'paused') startT(); return; }
+    if (k === 'Enter') { e.preventDefault(); return reveal(e.shiftKey); }
+    const lk = k.toLowerCase();
+    if (lk === 'p') return pauseT(); if (lk === 'l') return closeQ(); if (lk === 'n') return next();
+  });
+  // manual answer edit
+  let maId = null, maSel = '';
+  $('pgrid').onclick = e => {
+    const d = e.target.closest('.pc'); if (!d) return;
+    const sl = airSlot(); if (!sl || !sl.k) return toast('ยังไม่มีคำถามบนจอ');
+    maId = d.dataset.id; const p = S.roster.find(x => fbKey(x.id) === maId); const a = (S.ans[sl.k] || {})[maId];
+    maSel = a ? a.s : '';
+    $('maHead').textContent = 'แก้คำตอบ ข้อ ' + sl.no + ' · ' + p.id + ' ' + p.name;
+    $('maInfo').textContent = a ? ('คำตอบตอนนี้: ' + (a.s || 'ไม่เลือก') + (a.ok ? ' (นับคะแนน)' : ' (ส่งช้า ไม่นับ)') + (a.manual ? ' · แก้ด้วยมือ' : '')) : 'ยังไม่ได้ Confirm';
+    drawPick(); $('mAns').hidden = false;
+  };
+  function drawPick() { $('maPick').innerHTML = LETTERS.map(L => '<button class="' + (maSel.indexOf(L) > -1 ? 'on' : '') + '" data-l="' + L + '">' + L + '</button>').join(''); }
+  $('maPick').onclick = e => { const b = e.target.closest('button'); if (!b) return; const L = b.dataset.l; maSel = maSel.indexOf(L) > -1 ? maSel.replace(L, '') : LETTERS.filter(x => x === L || maSel.indexOf(x) > -1).join(''); drawPick(); };
+  $('maCancel').onclick = () => $('mAns').hidden = true;
+  $('maOk').onclick = () => { const sl = airSlot(); S.ans[sl.k] = S.ans[sl.k] || {}; S.ans[sl.k][maId] = { s: maSel, ok: true, manual: true, rt: null }; $('mAns').hidden = true; commit(); };
+  $('maDel').onclick = () => { const sl = airSlot(); if (S.ans[sl.k]) delete S.ans[sl.k][maId]; S.raw[sl.k] = S.raw[sl.k] || {}; S.raw[sl.k][maId] = S.raw[sl.k][maId] || { s: '-', removed: true }; $('mAns').hidden = true; commit(); };
+  // setup
+  $('bPaste').onclick = () => { $('pasteTxt').value = ''; $('mPaste').hidden = false; $('pasteTxt').focus(); };
+  $('pCancel').onclick = () => $('mPaste').hidden = true;
+  $('pOk').onclick = () => {
+    const rows = $('pasteTxt').value.split(/\r?\n/).map(l => l.split(/\t|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim())).filter(r => r[0]);
+    const out = [], seen = {};
+    rows.forEach(r => { const id = cleanId(r[0]); if (!id || /^(ID|รหัส)/i.test(r[0]) && !/\d/.test(r[0])) return; if (seen[id]) return; seen[id] = 1; out.push({ id, name: r[1] || '', team: r[2] || '' }); });
+    if (!out.length) return toast('ไม่พบข้อมูล');
+    S.roster = out; $('mPaste').hidden = true; commit(); toast('ได้รายชื่อ ' + out.length + ' คน');
+  };
+  $('sSec').onchange = e => { S.sec = Math.max(5, Math.min(300, +e.target.value || 30)); const sl = airSlot(); if (!sl || sl.phase === 'idle' || sl.phase === 'shown') resetTimer(); commit(); };
+  $('bDbSave').onclick = () => { const v = $('sDb').value.trim(); const u = parseDbUrl(v); if (v && !u) return toast('URL ไม่ถูกต้อง'); S.db = u; S.page = $('sPage').value.trim(); save(); connect(); render(); pubNow(); toast('บันทึกแล้ว'); };
+  $('sPage').onchange = () => { S.page = $('sPage').value.trim(); save(); renderNet(); };
+  $('bCopy').onclick = () => { navigator.clipboard.writeText($('sLink').value).then(() => toast('คัดลอกลิงก์แล้ว'), () => { $('sLink').select(); document.execCommand('copy'); toast('คัดลอกลิงก์แล้ว'); }); };
+  $('bNewRoom').onclick = () => ask('สร้างห้องใหม่?', 'แท็บเล็ตทุกเครื่องต้องเปิดลิงก์ใหม่ และผู้เล่นต้องใส่ ID ใหม่', () => { S.room = newRoom(); S.joined = {}; S.pres = {}; S.raw = {}; save(); connect(); commit(); });
+  $('bNewGame').onclick = () => ask('บันทึกผลเกม ' + S.game + ' แล้วขึ้นเกมใหม่?', 'ผลเกมนี้จะถูกเก็บไว้สำหรับ Export · เกมใหม่จะเริ่มที่ข้อ 1', () => {
+    S.history.push({ game: S.game, slots: JSON.parse(JSON.stringify(S.slots)), ans: JSON.parse(JSON.stringify(S.ans)), roster: S.roster.slice(), keys: S.slots.map(keyOf), qs: S.slots.map(s => s.qid) });
+    S.game++; S.slots = mkSlots(); S.cur = 0; S.onAir = -1; S.ans = {}; S.raw = {}; S.scene = 'logo'; resetTimer();
+    const nextSet = bank().map(q => String(q.set)).filter((v, i, a) => a.indexOf(v) === i).find(s => bank().filter(q => String(q.set) === s).every(q => !S.used[q.id]));
+    if (nextSet) { S.poolSet = nextSet; useSet(nextSet, true); }
+    commit();
+  });
+  $('bReset').onclick = () => ask('ล้างข้อมูลทั้งหมด?', 'รายชื่อ คะแนน และประวัติทุกเกมจะหายทั้งหมด (Export CSV ก่อนถ้าต้องการเก็บ)', () => { const keep = { db: S.db, page: S.page, bank: S.bank }; S = fresh(); Object.assign(S, keep); useSet('1', true); save(); connect(); commit(); });
+  $('fBank').onchange = e => {
+    const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+    r.onload = () => { try { const d = JSON.parse(r.result); const arr = Array.isArray(d) ? d : d.one_to_five; if (!arr || !arr.length || !arr[0].options || !arr[0].correct) throw 0; S.bank = arr; commit(); toast('นำเข้าคลังคำถาม ' + arr.length + ' ข้อ'); } catch (x) { toast('ไฟล์ไม่ถูกต้อง'); } };
+    r.readAsText(f, 'utf-8'); e.target.value = '';
+  };
+  $('bBankBuiltin').onclick = () => { S.bank = null; commit(); toast('ใช้คลังในตัว'); };
+  function csv() {
+    const games = S.history.concat([{ game: S.game, slots: S.slots, ans: S.ans, roster: S.roster, keys: S.slots.map(keyOf), qs: S.slots.map(s => s.qid) }]).filter(g => g.slots.some(s => s.k));
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const lines = [['เกม', 'ID', 'ชื่อ-สกุล', 'โรงเรียน/ทีม'].concat([1, 2, 3, 4, 5].flatMap(n => ['ข้อ' + n + ' คำถาม', 'ข้อ' + n + ' เฉลย', 'ข้อ' + n + ' คำตอบ', 'ข้อ' + n + ' คะแนน', 'ข้อ' + n + ' เวลา(วิ)'])).concat(['คะแนนรวม', 'เวลารวม(วิ)']).map(q).join(',')];
+    games.forEach(g => {
+      scoreTable(g.slots, g.ans, g.roster).forEach(r => {
+        const cells = [g.game, r.id, r.name, r.team];
+        r.per.forEach((x, i) => { const sl = g.slots[i]; cells.push(sl.qid || '', g.keys[i] || '', x.a ? (x.a.s || '-') + (x.a.ok ? '' : ' (ช้า)') : (sl.k ? 'ไม่ Confirm' : ''), x.pt == null ? '' : x.pt, x.a && x.a.rt != null ? (x.a.rt / 1000).toFixed(2) : ''); });
+        cells.push(r.total, (r.time / 1000).toFixed(2)); lines.push(cells.map(q).join(','));
+      });
+    });
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '1to5-คะแนน-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+  }
+  $('bCsv').onclick = csv; $('bCsv2').onclick = csv;
+
+  if (!S.timer || S.timer.dur == null) resetTimer();
+  connect(); render(); pubNow();
+  setInterval(() => { if (S.timer.running) pubNow(); }, 2000); // keep late joiners' timers in sync
+}
+</script>
+</body>
+</html>
